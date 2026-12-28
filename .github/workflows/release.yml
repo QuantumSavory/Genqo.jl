@@ -22,14 +22,27 @@ jobs:
 
       - uses: actions/checkout@v7
 
+      - name: Check CHANGELOG.md has a section for this version
+        run: |
+          version=$(grep -m1 '^version = ' Project.toml | cut -d'"' -f2)
+          heading=$(grep -m1 '^## \[[0-9]' CHANGELOG.md || true)
+          case "$heading" in
+            "## [$version]"*) ;;
+            *)
+              echo "::error::Project.toml is at version $version, but the first versioned section of CHANGELOG.md is '${heading:-<none>}'."
+              exit 1
+              ;;
+          esac
+
       - name: Comment @JuliaRegistrator register
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
         run: |
-          # Extract text between the first two ## headings (skipping [Unreleased])
-          notes=$(sed -n '/^## \[[0-9]/,/^## \[/{/^## \[[0-9]/!{/^## \[/!p}}' CHANGELOG.md)
+          # Release notes: the body of the first versioned section (skipping [Unreleased]),
+          # up to the next "## [" heading
+          notes=$(awk '/^## \[/ { if (found) exit; if (/^## \[[0-9]/) found = 1; next } found' CHANGELOG.md)
           body=$(printf '@JuliaRegistrator register\n\nRelease notes:\n%s\n' "$notes")
           echo "::group::Release notes"
           printf '%s\n' "$body"
