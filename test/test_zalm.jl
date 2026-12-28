@@ -58,7 +58,8 @@ end
 
         # Loaded memories pair the signal modes (1,2) and (7,8); the BSM click
         # pattern comes from the projector (cf. nvec[3:6])
-        ρ = duankimble(ps, nvec[[1, 2, 7, 8]]; engine) * 4 # factor of 4 to account for 4 accepted click patterns
+        # v1 ZALM leaves out duankimble's 1/2-per-memory spin factor (see zalm.spin_density_matrix)
+        ρ = duankimble(ps, nvec[[1, 2, 7, 8]]; engine) * 4
         @test size(ρ.data) == (4, 4)
         @test ρ.data ≈ GT["zalm/sdm"][:, :, i] rtol = 1e-9
     end

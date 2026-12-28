@@ -97,8 +97,10 @@ function spin_density_matrix(μ::Real, ηᵗ::Real, ηᵈ::Real, ηᵇ::Real, nv
     length(nvec) == mds || throw(ArgumentError("ZALM takes one photon-number outcome per mode, expected $mds but got $(length(nvec))"))
     Π = projector([-1, -1, nvec[3], nvec[4], nvec[5], nvec[6], -1, -1])
     ps = project(_state(μ), Π; η = _η(ηᵗ, ηᵈ, ηᵇ))
-    # `duankimble` normalizes by the 4 accepted BSM click patterns; the legacy convention reports
-    # the density matrix for the single pattern given by `nvec`, hence the factor of 4.
+    # v1 ZALM leaves out the 1/2 per memory from the spins' initial superposition, which v1 SPDC
+    # and `duankimble` include, so its matrix is 2² = 4 times `duankimble`'s. For single-photon
+    # outcomes, which are all equally likely, its trace is the probability that each memory
+    # receives exactly one photon.
     Matrix(duankimble(ps, nvec[[1, 2, 7, 8]]).data) .* 4
 end
 spin_density_matrix(zalm::ZALM, nvec::Vector{Int}) = spin_density_matrix(zalm.mean_photon, zalm.outcoupling_efficiency, zalm.detection_efficiency, zalm.bsm_efficiency, nvec)

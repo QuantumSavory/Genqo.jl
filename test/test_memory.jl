@@ -45,3 +45,41 @@ end
     # (memory 1 is the first tensor factor), success probabilities included
     @test dense(ρAB).data ≈ (dense(ρA) ⊗ dense(ρB)).data
 end
+
+@testitem "duankimble of independent sources factorizes" begin
+    using Gabs
+    using QuantumOpticsBase: dense
+
+    stA = eprstate(QuadBlockBasis(2), asinh(√0.05), 0.0)
+    stB = eprstate(QuadBlockBasis(2), asinh(√0.2), 0.0)
+    ηA, ηB = [0.9, 0.7], [0.6, 0.8]
+    psA = project(stA, projector([:, :]); η = ηA)
+    psB = project(stB, projector([:, :]); η = ηB)
+    psAB = project(stA ⊗ stB, projector([:, :, :, :]); η = vcat(ηA, ηB))
+
+    # Loading two memories from two independent sources is loading each memory separately
+    # (memory 1 is the first tensor factor), success probabilities included
+    for (dA, dB) in (([1, 0], [1, 0]), ([0, 1], [1, 0]), ([1, 1], [0, 1]), ([2, 0], [0, 3]))
+        ρAB = duankimble(psAB, vcat(dA, dB))
+        @test dense(ρAB).data ≈ (dense(duankimble(psA, dA)) ⊗ dense(duankimble(psB, dB))).data
+    end
+end
+
+@testitem "duankimble with one memory and one photon" begin
+    using Gabs
+    using QuantumOpticsBase: dense
+    using LinearAlgebra: dot
+
+    st = eprstate(QuadBlockBasis(2), asinh(√0.2), 0.3) ⊗ vacuumstate(QuadBlockBasis(1))
+    apply!(st, [2, 3], beamsplitter(QuadBlockBasis(2), 0.3))
+    ps = project(st, projector([1, :, :]); η = [0.9, 0.8, 0.7])
+
+    # In spin branch 0 the outcome d counts photons in the loaded pair's (−) and (+) combinations,
+    # in branch 1 in its (+) and (−) combinations, and each branch has weight 1/2 because the spin
+    # starts in an equal superposition
+    minus = (clicks([1, 0]) - clicks([0, 1])) / √2
+    plus = (clicks([1, 0]) + clicks([0, 1])) / √2
+    for (d, φ) in (([1, 0], [minus, plus]), ([0, 1], [plus, minus]))
+        @test dense(duankimble(ps, d)).data ≈ [dot(φ[r]', ps, φ[s]) / 2 for r in 1:2, s in 1:2]
+    end
+end
