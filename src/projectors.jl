@@ -312,7 +312,7 @@ struct ProjectedPureGaussianState <: AbstractProjectedPureGaussianState
         nmodes(st) == nmodes(proj) == length(η) || throw(ArgumentError("State, projector, and loss vector must have the same number of modes"))
         all(η .≥ 0) && all(η .≤ 1) || throw(ArgumentError("Loss vector must be between 0 and 1"))
         all(iszero.(st.mean)) || throw(ArgumentError("Input Gaussian state must have zero displacement"))
-        purity(st) ≈ 1. || throw(ArgumentError("Input Gaussian state must be pure"))
+        purity(st) ≈ 1. || throw(ArgumentError("Input Gaussian state must be pure")) # TODO: support mixed input states
         all(proj.clicks .≥ -1) || throw(ArgumentError("Detector outcomes must be positive integers or -1"))
         new(st, proj, η)
     end
@@ -482,7 +482,7 @@ function duankimble(projected_state::ProjectedPureGaussianState, d::Vector{Int},
         for n in eachrow(proj.clicks)
     ]
 
-    normalization = 2^sum(d) * 4 # TODO: is this 4 actually 2^n_mem?
+    normalization = 2^(sum(d) + n_mem)
     function element(i::Int, j::Int)
         r, s = i - 1, j - 1
         ρᵣₛ = zero(ComplexF64)
