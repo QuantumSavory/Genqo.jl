@@ -461,6 +461,7 @@ function duankimble(projected_state::ProjectedPureGaussianState, d::Vector{Int},
     η = projected_state.η
 
     length(d) == 2length(modes) || throw(ArgumentError("Duan-Kimble loading requires one outcome per mode"))
+    all(≥(0), d) || throw(ArgumentError("Duan-Kimble photon-number outcomes must be non-negative"))
     nfreemodes(projected_state) == 2length(modes) || throw(ArgumentError("Duan-Kimble loading requires that the projected state has traceout on the modes to be loaded"))
     sort!(collect(Iterators.flatten(modes))) == freemodes(projected_state) ||
         throw(ArgumentError("Duan-Kimble mode pairs must partition the projected state's free modes"))
@@ -482,7 +483,10 @@ function duankimble(projected_state::ProjectedPureGaussianState, d::Vector{Int},
         for n in eachrow(proj.clicks)
     ]
 
-    normalization = 2^(sum(d) + n_mem)
+    # 1/2 per memory from its spin's equal superposition. Per detected port, 1/2^dᵢ from the 50:50
+    # beamsplitter amplitudes, (1/√2)^dᵢ on each side of ρ, and 1/dᵢ! from projecting onto the
+    # Fock state |dᵢ⟩ = (a†)^dᵢ|0⟩/√dᵢ!, again once on each side.
+    normalization = 2^(sum(d) + n_mem) * prod(factorial, d; init = 1)
     function element(i::Int, j::Int)
         r, s = i - 1, j - 1
         ρᵣₛ = zero(ComplexF64)

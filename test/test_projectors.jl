@@ -129,6 +129,8 @@ end
     # One outcome per loaded mode is required
     @test_throws ArgumentError duankimble(ps, [1, 0, 1]; engine)
     @test_throws ArgumentError duankimble(ps, [1]; engine)
+    # Photon-number outcomes can't be negative
+    @test_throws ArgumentError duankimble(ps, [-1, 0]; engine)
     # All loaded modes must be traced out in the projector
     ps_clicked = project(st, projector([1, -1]))
     @test_throws ArgumentError duankimble(ps_clicked, [1, 0], [(1, 2)]; engine)

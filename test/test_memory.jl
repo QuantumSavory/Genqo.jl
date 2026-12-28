@@ -83,3 +83,20 @@ end
         @test dense(duankimble(ps, d)).data ≈ [dot(φ[r]', ps, φ[s]) / 2 for r in 1:2, s in 1:2]
     end
 end
+
+@testitem "duankimble outcomes sum to the loaded photon-number distribution" begin
+    using Gabs
+    using LinearAlgebra: dot
+
+    st = eprstate(QuadBlockBasis(2), asinh(√0.3), 0.0)
+    ps = project(st, projector([:, :]); η = [0.9, 0.7])
+
+    # The memory's beamsplitter conserves photon number and its two spin branches have weight 1/2
+    # each, so the outcomes d with n photons in total have probabilities summing to that of n
+    # photons in the loaded pair. Ports holding 2+ photons need the 1/dᵢ! of the Fock state |dᵢ⟩.
+    for n in 1:3
+        outcomes = [[k, n - k] for k in 0:n]
+        Pn = sum(real(dot(clicks(u)', ps, clicks(u))) for u in outcomes)
+        @test sum(real(tr(duankimble(ps, d))) for d in outcomes) ≈ Pn
+    end
+end

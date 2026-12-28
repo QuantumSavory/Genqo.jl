@@ -17,6 +17,7 @@ Genqo 2.0 adds a general framework for photon-number-resolved projections of Gau
 - Removed the v1 A-matrix machinery that the legacy modules no longer use: `tools.k_function_matrix`, `tmsv.loss_matrix_pgen`, `{spdc,zalm,sigsag}.loss_bsm_matrix_fid`, `{zalm,sigsag}.loss_bsm_matrix_pgen`, `spdc.loss_bsm_matrix_trace`, `{spdc,zalm}.dmijZ`, and the per-module `moment_vector`/`moment_terms` caches. The corresponding Python wrapper methods and `genqo.k_function_matrix` are gone as well.
 - `tools.reorder` accepts only a `Matrix{Float64}`, no longer a `BlockDiagonal`.
 - `spdc.fidelity` returns larger values than 1.2.0 did whenever ηᵗηᵈ < 1 (see Fixed).
+- `spdc.spin_density_matrix` and `zalm.spin_density_matrix` return smaller values than 1.2.0 did when a loaded mode's `nvec` entry is 2 or more (see Fixed).
 
 ### Added
 
@@ -35,7 +36,7 @@ Genqo 2.0 adds a general framework for photon-number-resolved projections of Gau
 
 ### Changed
 
-- The legacy source modules (`tmsv`, `spdc`, `zalm`, `sigsag`) are now thin wrappers over the v2 framework: each builds its source as a Gabs `GaussianState` and computes its metrics through `project`/`tr`/`dot`/`fidelity`/`duankimble` instead of hand-rolled A-matrix construction and Wick bookkeeping. The public entry points (`covariance_matrix`, `probability_success`, `fidelity`, `spin_density_matrix`) keep their signatures and, except for `spdc.fidelity` (see Fixed), return the same values to within floating-point round-off, verified against both `test/data/ground_truth.jld2` and the reference Python implementation.
+- The legacy source modules (`tmsv`, `spdc`, `zalm`, `sigsag`) are now thin wrappers over the v2 framework: each builds its source as a Gabs `GaussianState` and computes its metrics through `project`/`tr`/`dot`/`fidelity`/`duankimble` instead of hand-rolled A-matrix construction and Wick bookkeeping. The public entry points (`covariance_matrix`, `probability_success`, `fidelity`, `spin_density_matrix`) keep their signatures and, except where noted under Fixed, return the same values to within floating-point round-off, verified against both `test/data/ground_truth.jld2` and the reference Python implementation.
 - Reformulated the A matrix and the associated Wick contractions to operate directly in the [α β* α* β] basis instead of [qα pα qβ pβ]. This is an exponential speedup: it reduces the number of terms in the expanded moment polynomial from 2^N to 1.
 - When the C polynomials contain only monomials in α and β*, only the upper-left 2N×2N block of A⁻¹ is computed, rather than building the entire 4N×4N A matrix and inverting it. This speeds up the A-matrix computation by 2.9-3.4× for N = 8, 12, 16.
 - New dependencies on Gabs.jl, QuantumOpticsBase.jl and TheEggman.jl; the Nemo compat lower bound is now 0.56.
@@ -50,6 +51,7 @@ Genqo 2.0 adds a general framework for photon-number-resolved projections of Gau
 ### Fixed
 
 - `spdc.fidelity` was too small by a factor of (ηᵗηᵈ)² whenever ηᵗηᵈ < 1: it normalized by (ηᵗηᵈ)⁴ instead of (ηᵗηᵈ)². The reference Python implementation used by the comparison suite had the same error and was corrected to match.
+- `spdc.spin_density_matrix` and `zalm.spin_density_matrix` were too large by a factor of ∏ nᵢ! over the loaded modes' `nvec` entries (all four for SPDC; 1, 2, 7 and 8 for ZALM) whenever one of them was 2 or more: projecting onto the Fock state |nᵢ⟩ lacked its 1/√nᵢ! on each side of ρ.
 - The Python wrapper failed to import with recent juliacall releases: `juliacall.Pkg` was removed after 0.9.31 (now activated via Julia's own `Pkg`), and newer juliacall/PythonCall versions force Julia ≤ 1.11, incompatible with Genqo's Julia 1.12 requirement (juliacall is now pinned to 0.9.31).
 - The `Release` workflow mangled release notes that contained text in backticks, and, once `CHANGELOG.md` had three versioned sections, would have appended every other older section to them as well. It now also refuses to run unless the first versioned section matches the version in `Project.toml`.
 
