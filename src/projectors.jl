@@ -462,6 +462,8 @@ function duankimble(projected_state::ProjectedPureGaussianState, d::Vector{Int},
 
     length(d) == 2length(modes) || throw(ArgumentError("Duan-Kimble loading requires one outcome per mode"))
     nfreemodes(projected_state) == 2length(modes) || throw(ArgumentError("Duan-Kimble loading requires that the projected state has traceout on the modes to be loaded"))
+    sort!(collect(Iterators.flatten(modes))) == freemodes(projected_state) ||
+        throw(ArgumentError("Duan-Kimble mode pairs must partition the projected state's free modes"))
 
     n_mem = length(modes)
     M = 2^n_mem
