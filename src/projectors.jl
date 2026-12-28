@@ -550,6 +550,8 @@ function emissiveload(projected_state::ProjectedPureGaussianState, load::Vector{
     sort!(collect(Iterators.flatten(emit))) == collect(nmodes_st+1:mds) ||
         throw(ArgumentError("Emission pairs must cover exactly the appended vacuum modes"))
     nfreemodes(projected_state) == 2n_mem || throw(ArgumentError("Emissive loading requires that the projected state has traceout on the modes to be loaded"))
+    sort!(collect(Iterators.flatten(load))) == freemodes(projected_state) ||
+        throw(ArgumentError("Emissive loading pairs must partition the projected state's free modes"))
 
     gstate = changebasis(QuadBlockBasis, st) ⊗ vacuumstate(QuadBlockBasis(2n_mem))
     σ = gstate.covar ./ gstate.ħ
