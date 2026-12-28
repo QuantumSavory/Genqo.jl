@@ -564,7 +564,9 @@ function emissiveload(projected_state::ProjectedPureGaussianState, load::Vector{
             (nfp, invA, denom)
         end for n in eachrow(proj.clicks)]
 
-    normalization = 4^n_mem * 2
+    # Every factor is per memory: 1/2 from its equal-weight spin-photon state, and 1/4 from the
+    # 50:50 beamsplitter amplitudes of its two heralding ports, (1/√2)² on each side of ρ.
+    normalization = 8^n_mem
     function element(i::Int, j::Int)
         r, s = i - 1, j - 1
         ρᵣₛ = zero(ComplexF64)

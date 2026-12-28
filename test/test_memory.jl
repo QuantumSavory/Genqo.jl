@@ -1,0 +1,47 @@
+# Normalization of the memory-loading density matrices. Each test checks an absolute value
+# against an independent physical argument, since a wrong constant leaves every normalized
+# quantity (fidelities, entropies) unchanged.
+
+@testitem "emissiveload reduces to single-photon density-matrix elements" begin
+    using Gabs
+    using QuantumOpticsBase: dense
+    using LinearAlgebra: dot
+
+    # A memory emits exactly one photon, and the herald accepts exactly one photon in each of its
+    # two (+) ports and none in its (−) ports, so its loaded pair must hold exactly one source
+    # photon: in the pair's first mode when the memory's spin bit is 0 (photon emitted into the
+    # second emission mode), in its second mode when the bit is 1. Each spin-spin entry is then a
+    # single photon-photon element of the source, times 1/2 per memory for its spin-photon state
+    # and 1/4 per memory for its beamsplitter amplitudes.
+    pattern(r, n_mem) = reduce(vcat, [iszero((r >> (a - 1)) & 1) ? [1, 0] : [0, 1] for a in 1:n_mem])
+    expected(ps, n_mem) = [dot(clicks(pattern(r, n_mem))', ps, clicks(pattern(s, n_mem)))
+                           for r in 0:2^n_mem-1, s in 0:2^n_mem-1] ./ 8^n_mem
+
+    # One memory, loaded with a heralded photon split unevenly across modes 2 and 3
+    st1 = eprstate(QuadBlockBasis(2), asinh(√0.2), 0.3) ⊗ vacuumstate(QuadBlockBasis(1))
+    apply!(st1, [2, 3], beamsplitter(QuadBlockBasis(2), 0.3))
+    ps1 = project(st1, projector([1, :, :]); η = [0.9, 0.8, 0.7])
+    @test dense(emissiveload(ps1)).data ≈ expected(ps1, 1)
+
+    # Two memories, loaded from an SPDC-style source
+    st2 = eprstate(QuadBlockBasis(4), asinh(√0.1), Float64(π))
+    apply!(st2, [2, 4], modeswap(QuadBlockBasis(2)))
+    ps2 = project(st2, projector([:, :, :, :]); η = [0.9, 0.8, 0.7, 0.95])
+    @test dense(emissiveload(ps2)).data ≈ expected(ps2, 2)
+end
+
+@testitem "emissiveload of independent sources factorizes" begin
+    using Gabs
+    using QuantumOpticsBase: dense
+
+    stA = eprstate(QuadBlockBasis(2), asinh(√0.05), 0.0)
+    stB = eprstate(QuadBlockBasis(2), asinh(√0.2), 0.0)
+    ηA, ηB = [0.9, 0.7], [0.6, 0.8]
+    ρA = emissiveload(project(stA, projector([:, :]); η = ηA))
+    ρB = emissiveload(project(stB, projector([:, :]); η = ηB))
+    ρAB = emissiveload(project(stA ⊗ stB, projector([:, :, :, :]); η = vcat(ηA, ηB)))
+
+    # Loading two memories from two independent sources is loading each memory separately
+    # (memory 1 is the first tensor factor), success probabilities included
+    @test dense(ρAB).data ≈ (dense(ρA) ⊗ dense(ρB)).data
+end
