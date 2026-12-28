@@ -501,7 +501,7 @@ end
 # Moment polynomial for the (r, s) entry of a Duan-Kimble spin density matrix.
 function _duankimble_poly(α, βc, η, nf, d::Vector{Int}, modes::Vector{Tuple{Int,Int}}, r::Int, s::Int)
     C = prod((α.*βc).^nf ./ factorial.(nf))
-    mask = 0x1
+    mask = 1
     a = 1
     for (i,j) in modes
         if r & mask == 0
@@ -512,7 +512,7 @@ function _duankimble_poly(α, βc, η, nf, d::Vector{Int}, modes::Vector{Tuple{I
         mask <<= 1
         a += 1
     end
-    mask = 0x1
+    mask = 1
     a = 1
     for (i,j) in modes
         if s & mask == 0
@@ -585,7 +585,7 @@ function _emissiveload_poly(α, βc, αc, β, ηp, nfp, load::Vector{Tuple{Int,I
         C *= (α[i]*√ηp[i] + α[k]*√ηp[k]) * (α[j]*√ηp[j] + α[l]*√ηp[l]) * (βc[i]*√ηp[i] + βc[k]*√ηp[k]) * (βc[j]*√ηp[j] + βc[l]*√ηp[l])
     end
 
-    mask = 0x1
+    mask = 1
     for (i,j) in emit
         if r & mask == 0
             C *= αc[j]
@@ -594,7 +594,7 @@ function _emissiveload_poly(α, βc, αc, β, ηp, nfp, load::Vector{Tuple{Int,I
         end
         mask <<= 1
     end
-    mask = 0x1
+    mask = 1
     for (i,j) in emit
         if s & mask == 0
             C *= β[j]
