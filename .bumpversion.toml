@@ -1,8 +1,9 @@
 [tool.bumpversion]
 current_version = "2.0.0"
 commit = true
-tag = true
-tag_name = "v{new_version}"
+# Don't tag here: TagBot creates the release tag on the registered commit after
+# JuliaRegistrator merges it, and a local tag on the bump commit would collide with it.
+tag = false
 commit_message = "Bump version: {current_version} -> {new_version}"
 
 [[tool.bumpversion.files]]
