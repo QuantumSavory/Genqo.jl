@@ -1,7 +1,6 @@
 using TheEggman
 using LinearAlgebra
 using Nemo
-using BlockDiagonals
 
 export wick_out, W, WTerms, extract_W_terms
 
