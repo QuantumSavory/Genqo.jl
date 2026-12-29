@@ -54,7 +54,7 @@ The single-pattern click state with `cl[i]` photons in mode `i` and unit amplitu
 
 Superpositions are built by combining these, e.g. `(clicks([1,0]) + clicks([0,1]))/sqrt(2)`.
 """
-clicks(cl::Vector{Int}) = ClickStateKet([one(ComplexF64)], reshape(cl, 1, :))
+clicks(cl::Vector{Int}) = ClickStateKet([one(ComplexF64)], reshape(copy(cl), 1, :))
 function Base.show(io::IO, cs::ClickStateKet)
     Base.summary(io, cs)
     print(io, join(["\n($cf)|$(join(cl, ","))⟩" for (cf, cl) in zip(cs.coefs, eachrow(cs.clicks))], " + "))
@@ -313,7 +313,7 @@ struct ProjectedPureGaussianState <: AbstractProjectedPureGaussianState
         all(iszero.(st.mean)) || throw(ArgumentError("Input Gaussian state must have zero displacement"))
         purity(st) ≈ 1. || throw(ArgumentError("Input Gaussian state must be pure")) # TODO: support mixed input states
         all(proj.clicks .≥ -1) || throw(ArgumentError("Detector outcomes must be positive integers or -1"))
-        new(st, proj, η)
+        new(copy(st), proj, copy(η)) # copies, so later changes to the caller's state or η don't reach the projection
     end
 end
 nmodes(projected_state::ProjectedPureGaussianState) = nmodes(projected_state.st)

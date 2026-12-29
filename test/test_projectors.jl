@@ -248,3 +248,27 @@ end
     invA, _ = _invA(bsm_cov(phased), η, n)
     @test norm(imag(invA[1:mds, mds+1:2mds])) > 1e-3
 end
+
+@testitem "inputs are copied rather than captured" begin
+    using Gabs
+
+    # Click patterns don't share memory with the vector they were built from
+    v = [1, 0]
+    ψ, Π = clicks(v), ClickProjector(v)
+    v[1] = 7
+    @test ψ.clicks == [1 0]
+    @test Π.clicks == [1 0]
+
+    # A projection keeps the state and loss vector it was given, whatever happens to them later
+    engine = HybridProjectionEngine(2)
+    st = eprstate(QuadBlockBasis(2), asinh(√0.1), 0.0)
+    η = [0.9, 0.8]
+    ps = project(st, ClickProjector([1, 1]); η)
+    ps_direct = ProjectedPureGaussianState(st, ClickProjector([1, 1]), η)
+    t = tr(ps; engine)
+    apply!(st, beamsplitter(QuadBlockBasis(2), 0.3))
+    η[1] = 0.1
+    @test tr(project(st, ClickProjector([1, 1]); η = [0.9, 0.8]); engine) != t # the change matters...
+    @test tr(ps; engine) == t # ...but doesn't reach ps
+    @test tr(ps_direct; engine) == t
+end
