@@ -427,6 +427,7 @@ Computes the unnormalized Fock-basis photon-photon density matrix of a projected
 """
 function to_fock(projected_state::ProjectedPureGaussianState; engine::HybridProjectionEngine=get_default_engine(nmodes(projected_state)), cutoff::Int=2)::Operator
     m = nfreemodes(projected_state) # Number of modes to include in the resulting density matrix (traceout placement is consistent across terms)
+    m > 0 || throw(ArgumentError("to_fock needs at least one unmeasured mode; with every mode measured, tr gives the success probability"))
     basis = reduce(⊗, fill(FockBasis(cutoff), m)) # (cutoff+1)^m-dimensional Hilbert space for the density matrix
 
     sz = length(basis)

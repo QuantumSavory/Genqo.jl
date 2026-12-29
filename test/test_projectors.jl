@@ -169,6 +169,9 @@ end
 
     # Truncated trace is bounded by (and for small μ close to) the full trace
     @test real(sum(diag(dm.data))) <= tr(ps; engine) + 1e-12
+
+    # With every mode measured there is no state left to write down
+    @test_throws "at least one unmeasured mode" to_fock(project(st, ClickProjector([1, 1])); engine)
 end
 
 @testitem "block inversion of A" begin
