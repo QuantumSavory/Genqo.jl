@@ -288,7 +288,7 @@ $(TYPEDEF)
 Supertype for pure Gaussian states carrying a pending detection outcome. See
 [`ProjectedPureGaussianState`](@ref).
 """
-abstract type AbstractProjectedPureGaussianState end
+abstract type AbstractProjectedPureGaussianState <: AbstractProjectedState end
 
 """
 $(TYPEDEF)

@@ -34,6 +34,8 @@ end
 
     # Valid calls construct a projected state
     @test project(st, ClickProjector([1, 1])) isa ProjectedPureGaussianState
+    @test project(st, ClickProjector([1, 1])) isa AbstractProjectedPureGaussianState
+    @test project(st, ClickProjector([1, 1])) isa AbstractProjectedState
     @test project(st, ClickProjector([:, 1])) isa ProjectedPureGaussianState
     # Sums of click projectors are valid detector outcomes
     Π = ClickProjector([1, 0]) + ClickProjector([0, 1])
