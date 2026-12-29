@@ -322,14 +322,18 @@ nfreemodes(projected_state::ProjectedPureGaussianState) = nfreemodes(projected_s
 """
 $(TYPEDSIGNATURES)
 
-Apply the detection outcome `proj` to the pure Gaussian state `st`, with per-mode detector
-efficiency given by the keyword `η`, returning a [`ProjectedPureGaussianState`](@ref).
+Apply the detection outcome `proj` to the pure Gaussian state `st`, with detector
+efficiencies given by the keyword `η`, returning a [`ProjectedPureGaussianState`](@ref).
 
-`st` must be pure with zero displacement, and `st`, `proj` and the efficiency vector must
-agree on the number of modes. Nothing is computed here; pass the result to [`tr`](@ref),
-[`dot`](@ref), [`fidelity`](@ref) or [`to_fock`](@ref).
+`η` is either a vector with one efficiency per mode or a single efficiency for every mode, each
+between 0 and 1; it defaults to perfect detection. `st` must be pure with zero displacement, and
+`st`, `proj` and a vector `η` must agree on the number of modes. Nothing is computed here; pass
+the result to [`tr`](@ref), [`dot`](@ref), [`fidelity`](@ref) or [`to_fock`](@ref).
 """
-project(st::GaussianState, proj::ClickProjector; η::Vector{Float64}=ones(nmodes(st))) = ProjectedPureGaussianState(st, proj, η)
+function project(st::GaussianState, proj::ClickProjector; η::Union{Real,AbstractVector{<:Real}}=1.0)
+    ηvec = η isa Real ? fill(Float64(η), nmodes(st)) : collect(Float64, η)
+    ProjectedPureGaussianState(st, proj, ηvec)
+end
 
 """
 $(TYPEDSIGNATURES)

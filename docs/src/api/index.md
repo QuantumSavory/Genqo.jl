@@ -10,7 +10,7 @@ The modeling process follows four general steps:
 
 1. Build a pure Gaussian state with Gabs, optionally using Genqo's extra [unitaries](@ref api_unitaries).
 2. Describe the detector clicks with a [`ClickProjector`](@ref).
-3. Combine the two with [`project`](@ref). Nothing is computed yet. If loss is desired, pass a mode-wise loss vector as the `η` keyword.
+3. Combine the two with [`project`](@ref). Nothing is computed yet. If loss is desired, pass a mode-wise loss vector as the `η` keyword, or a single number to apply the same loss to every mode.
 4. Ask for the quantity you want: [`tr`](@ref) for the heralding probability, [`fidelity`](@ref) against a target, [`dot`](@ref) for a single density-matrix element, or [`to_fock`](@ref) for a truncated photon-photon density matrix. Loading into quantum memories is also supported through [`duankimble`](@ref) and [`emissiveload`](@ref), which return spin-spin density matrices.
 
 ```julia

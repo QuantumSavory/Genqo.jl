@@ -23,7 +23,7 @@ Genqo 2.0 adds a general framework for photon-number-resolved projections of Gau
 
 - A framework for photon-number-resolved projections of pure Gabs `GaussianState`s. Results are computed in closed form as hafnians, evaluated by [TheEggman.jl](https://github.com/QuantumSavory/TheEggman.jl), without truncated Fock-space density matrices.
   - `ClickProjector` describes a detection outcome, built from a pattern of photon numbers with `:` marking modes left unmeasured, such as `ClickProjector([1, 0, :])`. Projectors with the same unmeasured modes can be summed with `+`.
-  - `project(state, Π; η)` applies a projector, with per-mode detector efficiencies `η`, and returns a `ProjectedPureGaussianState`: an unnormalized density matrix on the unmeasured modes.
+  - `project(state, Π; η)` applies a projector, with per-mode loss `η` (a vector, or one number for every mode), and returns a `ProjectedPureGaussianState`: an unnormalized density matrix on the unmeasured modes.
   - On a projected state, `tr` gives the success probability, `dot(bra, ρ, ket)` a density-matrix element, `fidelity` the fidelity to a target state, and `to_fock` the density matrix as a QuantumOpticsBase `Operator` in a truncated Fock basis.
   - `clicks` builds target states (`ClickStateKet`, and `ClickStateBra` via `'`), which can be superposed with `+` and scalar `*` and support `dot` and `norm`.
   - `duankimble` and `emissiveload` model Duan-Kimble and emissive loading of quantum memories, and return the memories' spin density matrix.

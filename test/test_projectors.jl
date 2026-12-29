@@ -20,6 +20,15 @@ end
     # Loss vector must lie in [0, 1]
     @test_throws ArgumentError project(st, ClickProjector([1, 1]); η = [0.9, 1.1])
     @test_throws ArgumentError project(st, ClickProjector([1, 1]); η = [-0.1, 0.9])
+    @test_throws ArgumentError project(st, ClickProjector([1, 1]); η = 1.5)
+
+    # η may be any real vector, or one number for every mode; lossless by default
+    t(η) = tr(project(st, ClickProjector([1, 1]); η); engine)
+    @test t([1, 1]) == t([1.0, 1.0]) == t(1) == tr(project(st, ClickProjector([1, 1])); engine)
+    @test t(0.9) == t([0.9, 0.9]) < t(1)
+    @test t(fill(0.9f0, 2)) == t(Float64(0.9f0))
+    @test t(0.8:0.1:0.9) == t([0.8, 0.9])
+    @test project(st, ClickProjector([1, 1]); η = [1, 1]).η isa Vector{Float64}
     # Only pure Gaussian states are supported
     @test_throws ArgumentError project(thermalstate(QuadBlockBasis(2), 2), ClickProjector([1, 1]))
 
