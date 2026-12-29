@@ -20,13 +20,13 @@
     # One memory, loaded with a heralded photon split unevenly across modes 2 and 3
     st1 = eprstate(QuadBlockBasis(2), asinh(√0.2), 0.3) ⊗ vacuumstate(QuadBlockBasis(1))
     apply!(st1, [2, 3], beamsplitter(QuadBlockBasis(2), 0.3))
-    ps1 = project(st1, projector([1, :, :]); η = [0.9, 0.8, 0.7])
+    ps1 = project(st1, ClickProjector([1, :, :]); η = [0.9, 0.8, 0.7])
     @test dense(emissiveload(ps1)).data ≈ expected(ps1, 1)
 
     # Two memories, loaded from an SPDC-style source
     st2 = eprstate(QuadBlockBasis(4), asinh(√0.1), Float64(π))
     apply!(st2, [2, 4], modeswap(QuadBlockBasis(2)))
-    ps2 = project(st2, projector([:, :, :, :]); η = [0.9, 0.8, 0.7, 0.95])
+    ps2 = project(st2, ClickProjector([:, :, :, :]); η = [0.9, 0.8, 0.7, 0.95])
     @test dense(emissiveload(ps2)).data ≈ expected(ps2, 2)
 end
 
@@ -37,9 +37,9 @@ end
     stA = eprstate(QuadBlockBasis(2), asinh(√0.05), 0.0)
     stB = eprstate(QuadBlockBasis(2), asinh(√0.2), 0.0)
     ηA, ηB = [0.9, 0.7], [0.6, 0.8]
-    ρA = emissiveload(project(stA, projector([:, :]); η = ηA))
-    ρB = emissiveload(project(stB, projector([:, :]); η = ηB))
-    ρAB = emissiveload(project(stA ⊗ stB, projector([:, :, :, :]); η = vcat(ηA, ηB)))
+    ρA = emissiveload(project(stA, ClickProjector([:, :]); η = ηA))
+    ρB = emissiveload(project(stB, ClickProjector([:, :]); η = ηB))
+    ρAB = emissiveload(project(stA ⊗ stB, ClickProjector([:, :, :, :]); η = vcat(ηA, ηB)))
 
     # Loading two memories from two independent sources is loading each memory separately
     # (memory 1 is the first tensor factor), success probabilities included
@@ -53,9 +53,9 @@ end
     stA = eprstate(QuadBlockBasis(2), asinh(√0.05), 0.0)
     stB = eprstate(QuadBlockBasis(2), asinh(√0.2), 0.0)
     ηA, ηB = [0.9, 0.7], [0.6, 0.8]
-    psA = project(stA, projector([:, :]); η = ηA)
-    psB = project(stB, projector([:, :]); η = ηB)
-    psAB = project(stA ⊗ stB, projector([:, :, :, :]); η = vcat(ηA, ηB))
+    psA = project(stA, ClickProjector([:, :]); η = ηA)
+    psB = project(stB, ClickProjector([:, :]); η = ηB)
+    psAB = project(stA ⊗ stB, ClickProjector([:, :, :, :]); η = vcat(ηA, ηB))
 
     # Loading two memories from two independent sources is loading each memory separately
     # (memory 1 is the first tensor factor), success probabilities included
@@ -72,7 +72,7 @@ end
 
     st = eprstate(QuadBlockBasis(2), asinh(√0.2), 0.3) ⊗ vacuumstate(QuadBlockBasis(1))
     apply!(st, [2, 3], beamsplitter(QuadBlockBasis(2), 0.3))
-    ps = project(st, projector([1, :, :]); η = [0.9, 0.8, 0.7])
+    ps = project(st, ClickProjector([1, :, :]); η = [0.9, 0.8, 0.7])
 
     # In spin branch 0 the outcome d counts photons in the loaded pair's (−) and (+) combinations,
     # in branch 1 in its (+) and (−) combinations, and each branch has weight 1/2 because the spin
@@ -89,7 +89,7 @@ end
     using LinearAlgebra: dot
 
     st = eprstate(QuadBlockBasis(2), asinh(√0.3), 0.0)
-    ps = project(st, projector([:, :]); η = [0.9, 0.7])
+    ps = project(st, ClickProjector([:, :]); η = [0.9, 0.7])
 
     # The memory's beamsplitter conserves photon number and its two spin branches have weight 1/2
     # each, so the outcomes d with n photons in total have probabilities summing to that of n

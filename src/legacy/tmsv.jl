@@ -5,7 +5,7 @@ using LinearAlgebra: tr
 using Gabs: QuadBlockBasis, eprstate
 
 using ..tools: _unreorder
-using ..Genqo: project, projector
+using ..Genqo: project, ClickProjector
 
 
 """
@@ -35,7 +35,7 @@ _state(μ::Real) = eprstate(QuadBlockBasis(mds), asinh(√μ), Float64(π))
 
 # Both modes are detected, so a success is a coincidence click across the pair.
 _projected_state(μ::Real, ηᵈ::Real) =
-    project(_state(μ), projector([1, 1]); η = fill(Float64(ηᵈ), mds))
+    project(_state(μ), ClickProjector([1, 1]); η = fill(Float64(ηᵈ), mds))
 
 """
 $(TYPEDSIGNATURES)

@@ -8,7 +8,7 @@
 
     # Heralding clicks on output modes 1, 2 with efficiency ηᵈ; the photon-photon
     # state lives in the traced-out measured modes 3–6 with efficiency ηᵗ
-    Π = projector([1, 1, -1, -1, -1, -1])
+    Π = ClickProjector([1, 1, -1, -1, -1, -1])
     sigsag_η(ηᵗ, ηᵈ) = [ηᵈ, ηᵈ, ηᵗ, ηᵗ, ηᵗ, ηᵗ]
 
     for i in 1:GroundTruth.GT_NCASES

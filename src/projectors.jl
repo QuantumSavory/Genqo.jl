@@ -5,13 +5,13 @@ using LazyArrays
 using Gabs
 import Gabs: nmodes
 using QuantumOpticsBase
-import QuantumOpticsBase: fidelity, projector
+import QuantumOpticsBase: fidelity
 
 export
     # Types
     AbstractClickState, ClickStateKet, ClickStateBra, AbstractClickOperator, ClickProjector, AbstractProjectionEngine, HybridProjectionEngine, AbstractProjectedState, AbstractProjectedPureGaussianState, ProjectedPureGaussianState,
     # Functions
-    clicks, projector, norm, get_phase_space_generators_half, get_phase_space_generators_full, get_default_engine, project, tr, dot, fidelity, to_fock, duankimble, emissiveload, nmodes, nfreemodes, freemodes,
+    clicks, norm, get_phase_space_generators_half, get_phase_space_generators_full, get_default_engine, project, tr, dot, fidelity, to_fock, duankimble, emissiveload, nmodes, nfreemodes, freemodes,
     # Re-exported from QuantumOpticsBase
     Operator
 
@@ -155,16 +155,15 @@ end
 $(TYPEDSIGNATURES)
 
 The detection outcome measuring `clicks[i]` photons in mode `i`. A `Colon` (`:`) marks a
-mode that is traced out instead of detected, so `projector([1, :])` detects one photon in
+mode that is traced out instead of detected, so `ClickProjector([1, :])` detects one photon in
 mode 1 and leaves mode 2 free.
 
-Outcomes may name any non-negative photon number, so `projector([2, 3])` is the
+Outcomes may name any non-negative photon number, so `ClickProjector([2, 3])` is the
 number-resolved outcome of two photons in mode 1 and three in mode 2. Sum projectors with
 `+` to describe projection onto a superposition of click patterns, such as a parity
 measurement.
 """
-projector(clicks::Vector{Int}) = ClickProjector(reshape(clicks, 1, :)) # TODO: fix type piracy
-projector(clicks::Vector) = projector(_replace_colon.(clicks))
+ClickProjector(clicks::AbstractVector) = ClickProjector(reshape(Int[_replace_colon(c) for c in clicks], 1, :))
 function Base.show(io::IO, cp::ClickProjector)
     Base.summary(io, cp)
     for cl in eachrow(cp.clicks)

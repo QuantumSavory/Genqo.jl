@@ -89,13 +89,29 @@ that a calculation really did skip the entries it never needed.
 ncomputed(A::LazyDensityMatrix) = @lock A.lock count(A.computed)
 
 
-# A `QuantumOpticsBase.Operator` whose data has not been materialized
-const LazyOpType{BL,BR} = Operator{BL,BR,<:LazyArrays.LazyArray}
+# Scalar multiples and sums of lazy density matrices are again `LazyDensityMatrix`es, so that an
+# operator built from them (such as a normalized `ρ / tr(ρ)`) still evaluates only the entries
+# that are read, and still gets the methods below. Each entry of the result reads, and memoizes,
+# the corresponding entries of its operands.
+_lazymap(f, A::LazyDensityMatrix) = LazyDensityMatrix((i, j) -> f(A[i, j]), size(A, 1))
+Base.:*(a::Number, A::LazyDensityMatrix) = _lazymap(x -> a * x, A)
+Base.:*(A::LazyDensityMatrix, a::Number) = _lazymap(x -> x * a, A)
+Base.:/(A::LazyDensityMatrix, a::Number) = _lazymap(x -> x / a, A)
+Base.:-(A::LazyDensityMatrix) = _lazymap(-, A)
+for op in (:+, :-)
+    @eval function Base.$op(A::LazyDensityMatrix, B::LazyDensityMatrix)
+        size(A) == size(B) || throw(DimensionMismatch("dimensions must match: a has dims $(size(A)), b has dims $(size(B))"))
+        LazyDensityMatrix((i, j) -> $op(A[i, j], B[i, j]), size(A, 1))
+    end
+end
+# QuantumOpticsBase divides an operator by broadcasting `./` over its data, which would wrap a
+# `LazyDensityMatrix` in a LazyArrays `BroadcastArray`
+Base.:/(ρ::Operator{BL,BR,<:LazyDensityMatrix}, a::Number) where {BL,BR} = Operator(ρ.basis_l, ρ.basis_r, ρ.data / a)
 
-# Materialize LazyOpType for functions that require a dense operator
-entropy_vn(ρ::LazyOpType, args...; kwargs...) = entropy_vn(dense(ρ), args...; kwargs...)
-entropy_renyi(ρ::LazyOpType, args...; kwargs...) = entropy_renyi(dense(ρ), args...; kwargs...)
-Base.exp(ρ::LazyOpType) = exp(dense(ρ))
+# QuantumOpticsBase defines these only for dense operators, so materialize first
+entropy_vn(ρ::Operator{BL,BR,<:LazyDensityMatrix}, args...; kwargs...) where {BL,BR} = entropy_vn(dense(ρ), args...; kwargs...)
+entropy_renyi(ρ::Operator{BL,BR,<:LazyDensityMatrix}, args...; kwargs...) where {BL,BR} = entropy_renyi(dense(ρ), args...; kwargs...)
+Base.exp(ρ::Operator{BL,BR,<:LazyDensityMatrix}) where {BL,BR} = exp(dense(ρ))
 
 
 # Define special method for `LinearAlgebra.dot(x, A::LazyDensityMatrix, y)` to reduce number of Wick contractions required

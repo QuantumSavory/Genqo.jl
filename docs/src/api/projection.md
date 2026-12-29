@@ -5,7 +5,7 @@ efficiencies. It computes nothing on its own — the result is a description of 
 measurement, and the work happens when a metric is requested from it.
 
 ```julia
-ρ = project(st, projector([1, 1]); η = [0.9, 0.8])
+ρ = project(st, ClickProjector([1, 1]); η = [0.9, 0.8])
 
 tr(ρ)                      # heralding probability
 fidelity(ψ, ρ)             # fidelity against a click-state target

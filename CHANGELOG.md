@@ -22,16 +22,16 @@ Genqo 2.0 adds a general framework for photon-number-resolved projections of Gau
 ### Added
 
 - A framework for photon-number-resolved projections of pure Gabs `GaussianState`s. Results are computed in closed form as hafnians, evaluated by [TheEggman.jl](https://github.com/QuantumSavory/TheEggman.jl), without truncated Fock-space density matrices.
-  - `projector` builds a `ClickProjector` from a pattern of photon numbers, with `:` marking modes left unmeasured. Projectors with the same unmeasured modes can be summed with `+`.
+  - `ClickProjector` describes a detection outcome, built from a pattern of photon numbers with `:` marking modes left unmeasured, such as `ClickProjector([1, 0, :])`. Projectors with the same unmeasured modes can be summed with `+`.
   - `project(state, Π; η)` applies a projector, with per-mode detector efficiencies `η`, and returns a `ProjectedPureGaussianState`: an unnormalized density matrix on the unmeasured modes.
   - On a projected state, `tr` gives the success probability, `dot(bra, ρ, ket)` a density-matrix element, `fidelity` the fidelity to a target state, and `to_fock` the density matrix as a QuantumOpticsBase `Operator` in a truncated Fock basis.
   - `clicks` builds target states (`ClickStateKet`, and `ClickStateBra` via `'`), which can be superposed with `+` and scalar `*` and support `dot` and `norm`.
   - `duankimble` and `emissiveload` model Duan-Kimble and emissive loading of quantum memories, and return the memories' spin density matrix.
-  - `LazyDensityMatrix` backs the operators that `duankimble` and `emissiveload` return: each entry costs a contraction, so it is computed only when first read (`ncomputed` counts them).
+  - `LazyDensityMatrix` backs the operators that `duankimble` and `emissiveload` return: each entry costs a contraction, so it is computed only when first read (`ncomputed` counts them). Scalar multiples and sums of them stay lazy.
   - `HybridProjectionEngine` caches compiled moment polynomials and can be shared across threads. `get_default_engine` returns a shared engine for a given number of modes.
   - Gaussian unitaries `modeswap` and `greenmachine`, for both `QuadPairBasis` and `QuadBlockBasis`.
 - API documentation for the framework. The reference pages for the v1 modules moved under "Legacy".
-- All-Julia test suite validating the framework (projection, Wick kernels, click-state algebra, unitaries, `duankimble`) for ZALM, SPDC, TMSV, and SIGSAG against ground truth precomputed with the v1 legacy code. Ground truth lives in `test/data/ground_truth.jld2`, generated deterministically (fixed `StableRNG` seed) by `test/generate_ground_truth.jl` (`just ground-truth`). `duankimble` is also checked against the reference Python implementation (`just test-py`).
+- All-Julia test suite validating the framework (projection, Wick kernels, click-state algebra, unitaries, `duankimble`) for ZALM, SPDC, TMSV, and SIGSAG against ground truth precomputed with the v1 legacy code. Ground truth lives in `test/data/ground_truth.jld2`, generated deterministically (fixed `StableRNG` seed) by `test/generate_ground_truth.jl` (`just ground-truth`). `duankimble` is also checked against the reference Python implementation (`just test-py`). The suite also runs Aqua.jl's package checks.
 - `benchmark/benchmarks.jl`: lean regression benchmark suite (Wick contractions, v2 probability/fidelity/density-matrix calculations, legacy per-source headliners) with fixed parameters; used by `just bench` and `just asv`.
 
 ### Changed

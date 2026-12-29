@@ -8,7 +8,7 @@
 
     # Signal modes (1, 2, 7, 8) are kept for the photon-photon state; BSM heralds on
     # clicks in modes 3, 4 and vacuum in modes 5, 6 (cf. the herald in `zalm`)
-    Π = projector([-1, -1, 1, 1, 0, 0, -1, -1])
+    Π = ClickProjector([-1, -1, 1, 1, 0, 0, -1, -1])
     zalm_η(ηᵗ, ηᵈ, ηᵇ) = [ηᵗ * ηᵈ, ηᵗ * ηᵈ, ηᵇ, ηᵇ, ηᵇ, ηᵇ, ηᵗ * ηᵈ, ηᵗ * ηᵈ]
 
     for i in 1:GroundTruth.GT_NCASES
@@ -37,7 +37,7 @@
         @test real(fidelity(ψ⁺, ps_legacy; engine)) ≈ GT["zalm/fidelity"][i] rtol = 1e-9
 
         # Colon shorthand for the traced-out signal modes is equivalent
-        ps_colon = project(st, projector([:, :, 1, 1, 0, 0, :, :]); η = η)
+        ps_colon = project(st, ClickProjector([:, :, 1, 1, 0, 0, :, :]); η = η)
         @test tr(ps_colon; engine) ≈ tr(ps; engine)
     end
 end
@@ -54,7 +54,7 @@ end
         μ, ηᵗ, ηᵈ, ηᵇ = P[i, :]
         st = GroundTruth.legacy_state(GT["zalm/covariance"][:, :, i])
         η = [ηᵗ * ηᵈ, ηᵗ * ηᵈ, ηᵇ, ηᵇ, ηᵇ, ηᵇ, ηᵗ * ηᵈ, ηᵗ * ηᵈ]
-        ps = project(st, projector([-1, -1, 1, 1, 0, 0, -1, -1]); η = η)
+        ps = project(st, ClickProjector([-1, -1, 1, 1, 0, 0, -1, -1]); η = η)
 
         # Loaded memories pair the signal modes (1,2) and (7,8); the BSM click
         # pattern comes from the projector (cf. nvec[3:6])
@@ -73,7 +73,7 @@ end
     μ, ηᵗ, ηᵈ, ηᵇ = GroundTruth.PARAMS["zalm"][1, :] # lossless case only; to_fock is O(4^2m) dots
     engine = HybridProjectionEngine(8)
     st = GroundTruth.legacy_state(GT["zalm/covariance"][:, :, 1])
-    ps = project(st, projector([-1, -1, 1, 1, 0, 0, -1, -1]))
+    ps = project(st, ClickProjector([-1, -1, 1, 1, 0, 0, -1, -1]))
 
     dm = to_fock(ps; engine, cutoff = 1)
     @test size(dm.data) == (16, 16)

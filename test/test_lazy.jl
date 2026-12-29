@@ -98,7 +98,7 @@ end
     apply!(st, [5, 7], modeswap(QuadBlockBasis(2)))
     apply!(st, [3, 5], beamsplitter(QuadBlockBasis(2), 0.5))
     apply!(st, [4, 6], beamsplitter(QuadBlockBasis(2), 0.5))
-    ps = project(st, projector([-1, -1, 1, 1, 0, 0, -1, -1]); η = fill(0.8, 8))
+    ps = project(st, ClickProjector([-1, -1, 1, 1, 0, 0, -1, -1]); η = fill(0.8, 8))
     mk() = duankimble(ps, [1, 0, 1, 0]; engine)
 
     ρd = dense(mk())
@@ -108,39 +108,45 @@ end
     # Arithmetic stays lazy: scaling a density matrix is not necessarily a prelude to reading
     # all of it, so `tr(ρ * 4)` must still cost only the diagonal.
     @test !(mk() isa DenseOpType)
-    for ρ in (mk(), mk() * 4, 2 * mk(), mk() / 2.0, mk() + mk(), -mk(), (mk() * 4) / 2)
-        @test ρ isa Genqo.LazyOpType
+    for ρ in (mk(), mk() * 4, 2 * mk(), mk() / 2.0, mk() + mk(), mk() - 2 * mk(), -mk(), (mk() * 4) / 2)
+        @test ρ.data isa LazyDensityMatrix
         @test !(ρ isa DenseOpType)
     end
     @test Matrix((mk() * 4).data) == ρd.data * 4
+    @test Matrix((mk() - 2 * mk()).data) ≈ -ρd.data
     let ρ = mk() * 4
         ρ /= tr(ρ)
-        @test ρ isa Genqo.LazyOpType
+        @test ρ.data isa LazyDensityMatrix
         @test Matrix(ρ.data) ≈ (ρd.data * 4) / tr(ρd.data * 4)
     end
+    @test_throws DimensionMismatch mk().data + LazyDensityMatrix((i, j) -> 0.0, 2)
 
     # Broadcasting over a single operator goes through QuantumOpticsBase's own operator broadcast,
     # which allocates a dense result. That is QuantumOpticsBase's behaviour, not ours; recorded here
     # so a change in it is noticed. (Broadcasting over an *array* of operators applies scalar `*`
     # elementwise and stays lazy, which is what the tutorials do.)
     @test (mk() .* 4) isa DenseOpType
-    @test [mk(), mk()] .* 4 |> first isa Genqo.LazyOpType
+    @test first([mk(), mk()] .* 4).data isa LazyDensityMatrix
 
-    # Laziness survives the lazy wrappers: tr through them still evaluates only the diagonal
-    findlazy(A::LazyDensityMatrix) = A
-    findlazy(A) = findlazy(first(filter(a -> a isa AbstractArray, collect(A.args))))
-    for build in (() -> mk(), () -> mk() * 4, () -> (mk() * 4) / 2, () -> mk() + mk())
-        ρ = build()
-        inner = findlazy(ρ.data)
-        @test ncomputed(inner) == 0
+    # Laziness survives arithmetic: tr of the result evaluates only the diagonal of each operand
+    for (build, uses_b) in (((a, b) -> a, false), ((a, b) -> a * 4, false), ((a, b) -> (a * 4) / 2, false),
+                            ((a, b) -> a + a, false), ((a, b) -> a - b, true))
+        a, b = mk(), mk()
+        ρ = build(a, b)
+        @test ncomputed(a.data) == 0
         tr(ρ)
-        @test ncomputed(inner) == 4 # the diagonal only, out of 16
+        @test ncomputed(ρ.data) == 4 # the diagonal only, out of 16
+        @test ncomputed(a.data) == 4
+        @test ncomputed(b.data) == (uses_b ? 4 : 0)
     end
 
     # Functions QuantumOpticsBase restricts to DenseOpType work on the lazy operator directly
     @test entropy_vn(mk()) ≈ entropy_vn(ρd)
     @test entropy_renyi(mk(), 2) ≈ entropy_renyi(ρd, 2)
     @test exp(mk()).data ≈ exp(ρd).data
+    # including after normalizing, as the tutorials do
+    @test entropy_vn(mk() / real(tr(mk()))) ≈ entropy_vn(ρd / real(tr(ρd)))
+    @test entropy_renyi((mk() + mk()) / 2, 2) ≈ entropy_renyi(ρd, 2)
     # ...and the ones that were already generic still agree
     @test tr(mk()) == tr(ρd)
     @test ptrace(mk(), 1).data ≈ ptrace(ρd, 1).data
@@ -154,7 +160,7 @@ end
 
     engine = HybridProjectionEngine(2)
     st = eprstate(QuadBlockBasis(2), asinh(√1e-1), Float64(π))
-    ps = project(st, projector([-1, -1]); η = [0.9, 0.8])
+    ps = project(st, ClickProjector([-1, -1]); η = [0.9, 0.8])
 
     ρ = duankimble(ps, [1, 0]; engine)
     @test ρ.data isa LazyDensityMatrix
@@ -195,7 +201,7 @@ end
     apply!(st, [5, 7], modeswap(QuadBlockBasis(2)))
     apply!(st, [3, 5], beamsplitter(QuadBlockBasis(2), 0.5))
     apply!(st, [4, 6], beamsplitter(QuadBlockBasis(2), 0.5))
-    ps = project(st, projector([-1, -1, 1, 1, 0, 0, -1, -1]); η = fill(0.8, 8))
+    ps = project(st, ClickProjector([-1, -1, 1, 1, 0, 0, -1, -1]); η = fill(0.8, 8))
     mk() = duankimble(ps, [1, 0, 1, 0]; engine)
     D = Matrix(mk().data) # dense reference
 
@@ -224,12 +230,11 @@ end
         @test ncomputed(ρ.data) == 16
     end
 
-    # Dispatch is on LazyDensityMatrix rather than on any foreign type, so a sandwich against data
-    # that has been through lazy arithmetic falls back to the generic dense path: still correct,
-    # but it reads every entry. Sandwich the unscaled operator to stay sparse.
+    # Scalar arithmetic keeps a LazyDensityMatrix, so a sandwich against scaled data is just as
+    # sparse, reading only the 4 entries it needs from the unscaled operator too
     let ρ = mk(), v = [0, 1, 1, 0] / √2
         @test dot(v, (ρ * 4).data, ComplexF64.(v)) ≈ dot(v, 4 * D, ComplexF64.(v)) rtol = 1e-14
-        @test ncomputed(ρ.data) == 16
+        @test ncomputed(ρ.data) == 4
     end
     let ρ = mk(), v = [0, 1, 1, 0] / √2
         @test 4 * dot(v, ρ.data, ComplexF64.(v)) ≈ dot(v, 4 * D, ComplexF64.(v)) rtol = 1e-14

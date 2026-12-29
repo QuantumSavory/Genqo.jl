@@ -5,7 +5,7 @@ using LinearAlgebra: tr
 using Gabs: QuadBlockBasis, eprstate, apply!, beamsplitter
 
 import ..Genqo
-using ..Genqo: modeswap, project, projector, clicks, duankimble
+using ..Genqo: modeswap, project, ClickProjector, clicks, duankimble
 
 
 """
@@ -52,7 +52,7 @@ _η(ηᵗ::Real, ηᵈ::Real, ηᵇ::Real) = Float64[ηᵗ*ηᵈ, ηᵗ*ηᵈ, �
 
 # The accepted herald: a coincidence across BSM modes 3 and 4 with nothing in 5 and 6. The signal
 # modes are traced out, leaving the photon-photon state free.
-const _HERALD = projector([:, :, 1, 1, 0, 0, :, :])
+const _HERALD = ClickProjector([:, :, 1, 1, 0, 0, :, :])
 
 # The dual-rail Bell state (|1001⟩ + |0110⟩)/√2 heralded across the signal modes 1, 2, 7, 8.
 const ψ⁺ = (clicks([1, 0, 0, 1]) + clicks([0, 1, 1, 0])) / √2
@@ -95,7 +95,7 @@ modes is taken from `nvec[3:6]`, each of which must be 0 or 1.
 """
 function spin_density_matrix(μ::Real, ηᵗ::Real, ηᵈ::Real, ηᵇ::Real, nvec::Vector{Int})::Matrix{ComplexF64}
     length(nvec) == mds || throw(ArgumentError("ZALM takes one photon-number outcome per mode, expected $mds but got $(length(nvec))"))
-    Π = projector([-1, -1, nvec[3], nvec[4], nvec[5], nvec[6], -1, -1])
+    Π = ClickProjector([-1, -1, nvec[3], nvec[4], nvec[5], nvec[6], -1, -1])
     ps = project(_state(μ), Π; η = _η(ηᵗ, ηᵈ, ηᵇ))
     # v1 ZALM leaves out the 1/2 per memory from the spins' initial superposition, which v1 SPDC
     # and `duankimble` include, so its matrix is 2² = 4 times `duankimble`'s. For single-photon
@@ -127,7 +127,7 @@ Probability of successful photon-photon state generation
 function probability_success(μ::Real, ηᵗ::Real, ηᵈ::Real, ηᵇ::Real, dark_counts::Real)::Real
     st = _state(μ)
     η = _η(ηᵗ, ηᵈ, ηᵇ)
-    p(pattern) = tr(project(st, projector(pattern); η = η))
+    p(pattern) = tr(project(st, ClickProjector(pattern); η = η))
 
     both = p([:, :, 1, 1, 0, 0, :, :]) # both heralding clicks are real photons
     only3 = p([:, :, 1, 0, 0, 0, :, :]) # mode 4's click is a dark count

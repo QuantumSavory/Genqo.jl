@@ -24,7 +24,7 @@ const engine8 = HybridProjectionEngine(8)
 function spdc_duankimble(mu, eta_t, eta_d, nvec)
     st = eprstate(QuadBlockBasis(4), asinh(sqrt(mu)), Float64(pi))
     apply!(st, [2, 4], modeswap(QuadBlockBasis(2)))
-    ps = project(st, projector([-1, -1, -1, -1]); η = fill(eta_t * eta_d, 4))
+    ps = project(st, ClickProjector([-1, -1, -1, -1]); η = fill(eta_t * eta_d, 4))
     duankimble(ps, collect(Int, nvec); engine = engine4).data
 end
 
@@ -37,7 +37,7 @@ function zalm_duankimble(mu, eta_t, eta_d, eta_b, nvec)
     apply!(st, [3, 5], bs)
     apply!(st, [4, 6], bs)
     η = [eta_t*eta_d, eta_t*eta_d, eta_b, eta_b, eta_b, eta_b, eta_t*eta_d, eta_t*eta_d]
-    ps = project(st, projector([-1, -1, 1, 1, 0, 0, -1, -1]); η = η)
+    ps = project(st, ClickProjector([-1, -1, 1, 1, 0, 0, -1, -1]); η = η)
     duankimble(ps, collect(Int, nvec)[[1, 2, 7, 8]]; engine = engine8).data .* 4
 end
 

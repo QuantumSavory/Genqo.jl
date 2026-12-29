@@ -13,7 +13,7 @@ function zalm2(μ::Float64, ηR::Float64, ηT::Float64)
     apply!(st, [3,5, 4,6], beamsplitter(QuadBlockBasis(4), 0.5))
 
     η = [ηR,ηR,ηT,ηT,ηT,ηT,ηR,ηR]
-    Π = projector([:,:,1,0,0,1,:,:])
+    Π = ClickProjector([:,:,1,0,0,1,:,:])
     project(st, Π; η=η)
 end
 

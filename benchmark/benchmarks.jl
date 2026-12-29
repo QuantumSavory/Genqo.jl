@@ -34,7 +34,7 @@ function zalm_state(μ)
     st
 end
 
-const ZALM_Π = projector([-1, -1, 1, 1, 0, 0, -1, -1])
+const ZALM_Π = ClickProjector([-1, -1, 1, 1, 0, 0, -1, -1])
 const ZALM_η = [ηᵗ * ηᵈ, ηᵗ * ηᵈ, ηᵇ, ηᵇ, ηᵇ, ηᵇ, ηᵗ * ηᵈ, ηᵗ * ηᵈ]
 const ENGINE8 = HybridProjectionEngine(8)
 const ψ⁺ = (clicks([1, 0, 0, 1]) + clicks([0, 1, 1, 0])) / √2

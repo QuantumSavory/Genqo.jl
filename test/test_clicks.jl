@@ -65,27 +65,27 @@ end
 end
 
 @testitem "ClickProjector construction" begin
-    P = projector([1, 0, 1, 0])
+    P = ClickProjector([1, 0, 1, 0])
     @test P isa ClickProjector
     @test P.clicks == [1 0 1 0]
     @test Genqo.nmodes(P) == 4
 
     # Colons mark traced-out modes and are stored as -1
-    @test projector([:, 1, 0, :]) == projector([-1, 1, 0, -1])
+    @test ClickProjector([:, 1, 0, :]) == ClickProjector([-1, 1, 0, -1])
     # Projectors render one |pattern⟩⟨pattern| per term, with ':' for traced-out modes
-    @test occursin("|:,1,0,:⟩⟨:,1,0,:|", repr(projector([:, 1, 0, :])))
-    @test occursin("|1,0⟩⟨1,0|\n|0,1⟩⟨0,1|", repr(projector([1, 0]) + projector([0, 1])))
+    @test occursin("|:,1,0,:⟩⟨:,1,0,:|", repr(ClickProjector([:, 1, 0, :])))
+    @test occursin("|1,0⟩⟨1,0|\n|0,1⟩⟨0,1|", repr(ClickProjector([1, 0]) + ClickProjector([0, 1])))
     # Entries must be Int or Colon
-    @test_throws ArgumentError projector([1.5, 1])
-    @test_throws ArgumentError projector(Any["a", 1])
+    @test_throws ArgumentError ClickProjector([1.5, 1])
+    @test_throws ArgumentError ClickProjector(Any["a", 1])
     # Entries must be non-negative photon numbers or -1 for traceout
-    @test_throws ArgumentError projector([1, -2])
+    @test_throws ArgumentError ClickProjector([1, -2])
     @test_throws ArgumentError ClickProjector([-3 0])
 end
 
 @testitem "ClickProjector algebra" begin
-    Pa = projector([:, 1, 0])
-    Pb = projector([:, 0, 1])
+    Pa = ClickProjector([:, 1, 0])
+    Pb = ClickProjector([:, 0, 1])
 
     # Projectors onto distinct click patterns may be summed (the sum is again a projector)
     @test (Pa + Pb) isa ClickProjector
@@ -103,15 +103,15 @@ end
 
 @testitem "ClickProjector traceout consistency" begin
     # Summed projectors must trace out the same modes in every term
-    @test (projector([:, 1, 0]) + projector([:, 0, 1])) isa ClickProjector
-    @test_throws ArgumentError projector([:, 1, 0]) + projector([1, :, 0])
-    @test_throws ArgumentError projector([1, 0]) + projector([:, 0])
+    @test (ClickProjector([:, 1, 0]) + ClickProjector([:, 0, 1])) isa ClickProjector
+    @test_throws ArgumentError ClickProjector([:, 1, 0]) + ClickProjector([1, :, 0])
+    @test_throws ArgumentError ClickProjector([1, 0]) + ClickProjector([:, 0])
 
     # Also caught for three or more terms, where only one pair disagrees
-    consistent = projector([:, 1, 0]) + projector([:, 0, 1]) + projector([:, 0, 0])
+    consistent = ClickProjector([:, 1, 0]) + ClickProjector([:, 0, 1]) + ClickProjector([:, 0, 0])
     @test consistent isa ClickProjector
-    @test_throws ArgumentError projector([:, 1, 0]) + projector([1, :, 0]) + projector([0, 0, :])
-    @test_throws ArgumentError projector([:, 1, 0]) + projector([:, 0, 1]) + projector([1, 0, :])
+    @test_throws ArgumentError ClickProjector([:, 1, 0]) + ClickProjector([1, :, 0]) + ClickProjector([0, 0, :])
+    @test_throws ArgumentError ClickProjector([:, 1, 0]) + ClickProjector([:, 0, 1]) + ClickProjector([1, 0, :])
 
     # And when constructing the pattern matrix directly
     @test_throws ArgumentError ClickProjector([-1 0; 0 -1])

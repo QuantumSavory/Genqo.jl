@@ -5,7 +5,7 @@ using LinearAlgebra: dot
 using Gabs: QuadBlockBasis, eprstate, apply!
 
 using ..tools: _unreorder
-using ..Genqo: modeswap, project, projector, clicks, duankimble
+using ..Genqo: modeswap, project, ClickProjector, clicks, duankimble
 
 
 """
@@ -45,7 +45,7 @@ end
 # The source is unheralded, so every mode is left free and the photon-photon state is read out
 # directly. A single transmission-detection efficiency η = ηᵗηᵈ applies to all four modes.
 _projected_state(μ::Real, ηᵗ::Real, ηᵈ::Real) =
-    project(_state(μ), projector([:, :, :, :]); η = fill(Float64(ηᵗ * ηᵈ), mds))
+    project(_state(μ), ClickProjector([:, :, :, :]); η = fill(Float64(ηᵗ * ηᵈ), mds))
 
 # The dual-rail Bell state (|1001⟩ + |0110⟩)/√2 that the source ideally emits.
 const ψ⁺ = (clicks([1, 0, 0, 1]) + clicks([0, 1, 1, 0])) / √2

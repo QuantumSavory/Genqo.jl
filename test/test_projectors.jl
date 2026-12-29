@@ -14,20 +14,20 @@ end
     st = eprstate(QuadBlockBasis(2), asinh(√1e-2), Float64(π))
 
     # State, projector, and loss vector must have the same number of modes
-    @test_throws ArgumentError project(st, projector([1]))
-    @test_throws ArgumentError project(st, projector([1, 1, 0]))
-    @test_throws ArgumentError project(st, projector([1, 1]); η = [0.9])
+    @test_throws ArgumentError project(st, ClickProjector([1]))
+    @test_throws ArgumentError project(st, ClickProjector([1, 1, 0]))
+    @test_throws ArgumentError project(st, ClickProjector([1, 1]); η = [0.9])
     # Loss vector must lie in [0, 1]
-    @test_throws ArgumentError project(st, projector([1, 1]); η = [0.9, 1.1])
-    @test_throws ArgumentError project(st, projector([1, 1]); η = [-0.1, 0.9])
+    @test_throws ArgumentError project(st, ClickProjector([1, 1]); η = [0.9, 1.1])
+    @test_throws ArgumentError project(st, ClickProjector([1, 1]); η = [-0.1, 0.9])
     # Only pure Gaussian states are supported
-    @test_throws ArgumentError project(thermalstate(QuadBlockBasis(2), 2), projector([1, 1]))
+    @test_throws ArgumentError project(thermalstate(QuadBlockBasis(2), 2), ClickProjector([1, 1]))
 
     # Valid calls construct a projected state
-    @test project(st, projector([1, 1])) isa ProjectedPureGaussianState
-    @test project(st, projector([:, 1])) isa ProjectedPureGaussianState
+    @test project(st, ClickProjector([1, 1])) isa ProjectedPureGaussianState
+    @test project(st, ClickProjector([:, 1])) isa ProjectedPureGaussianState
     # Sums of click projectors are valid detector outcomes
-    Π = projector([1, 0]) + projector([0, 1])
+    Π = ClickProjector([1, 0]) + ClickProjector([0, 1])
     @test project(st, Π) isa ProjectedPureGaussianState
 end
 
@@ -39,45 +39,45 @@ end
     η = [0.9, 0.8]
 
     # Coincidence probability is a real number in (0, 1]
-    p = tr(project(st, projector([1, 1]); η = η); engine)
+    p = tr(project(st, ClickProjector([1, 1]); η = η); engine)
     @test p isa Float64
     @test 0 < p < 1
 
     # Tracing out every mode recovers the full trace of the density matrix
-    @test tr(project(st, projector([-1, -1])); engine) ≈ 1.0
+    @test tr(project(st, ClickProjector([-1, -1])); engine) ≈ 1.0
     # Colon shorthand is equivalent to -1 outcomes
-    @test tr(project(st, projector([:, :])); engine) ≈ 1.0
+    @test tr(project(st, ClickProjector([:, :])); engine) ≈ 1.0
 
     # The trace is additive over the patterns of a summed projector
-    Pa, Pb = projector([1, 0]), projector([0, 1])
+    Pa, Pb = ClickProjector([1, 0]), ClickProjector([0, 1])
     p_sum = tr(project(st, Pa + Pb; η = η); engine)
     @test p_sum ≈ tr(project(st, Pa; η = η); engine) + tr(project(st, Pb; η = η); engine)
     # Together with the mutually exclusive complements, probabilities sum to 1
-    total = p_sum + tr(project(st, projector([0, 0]) + projector([1, 1]); η = η); engine)
+    total = p_sum + tr(project(st, ClickProjector([0, 0]) + ClickProjector([1, 1]); η = η); engine)
     @test total < 1 # cutoff at 1 photon per mode leaves out higher-number events
 
     # Multi-photon click patterns: a TMSV puts weight (1-λ²)λ²ⁿ on |n,n⟩ and nothing at all
     # on patterns whose two photon numbers differ
     λ = tanh(asinh(√1e-1))
     for n in 2:3
-        @test tr(project(st, projector([n, n])); engine) ≈ (1 - λ^2) * λ^(2n)
+        @test tr(project(st, ClickProjector([n, n])); engine) ≈ (1 - λ^2) * λ^(2n)
     end
-    @test tr(project(st, projector([2, 3])); engine) ≈ 0 atol = 1e-14
+    @test tr(project(st, ClickProjector([2, 3])); engine) ≈ 0 atol = 1e-14
     # Detector loss breaks that perfect number correlation, so [2,3] picks up weight
-    @test tr(project(st, projector([2, 3]); η = η); engine) > 0
+    @test tr(project(st, ClickProjector([2, 3]); η = η); engine) > 0
 
     # tr and dot share the engine's compiled-polynomial cache, so for a multi-photon pattern
     # they must agree on ⟨n|ρ|n⟩ whichever of them fills a given entry first
     for tr_first in (true, false)
         e, pat = HybridProjectionEngine(2), [2, 2]
-        tr_first && tr(project(st, projector(pat); η = η); engine = e)
-        @test dot(clicks(pat)', project(st, projector([:, :]); η = η), clicks(pat); engine = e) ≈
-              tr(project(st, projector(pat); η = η); engine = e)
+        tr_first && tr(project(st, ClickProjector(pat); η = η); engine = e)
+        @test dot(clicks(pat)', project(st, ClickProjector([:, :]); η = η), clicks(pat); engine = e) ≈
+              tr(project(st, ClickProjector(pat); η = η); engine = e)
     end
 
     # Repeated evaluation hits the compiled-polynomial cache and reproduces the result
     @test !isempty(engine.C_poly_cache)
-    @test tr(project(st, projector([1, 1]); η = η); engine) == p
+    @test tr(project(st, ClickProjector([1, 1]); η = η); engine) == p
 end
 
 @testitem "projected state matrix elements and fidelity" begin
@@ -85,11 +85,11 @@ end
 
     engine = HybridProjectionEngine(2)
     st = eprstate(QuadBlockBasis(2), asinh(√1e-1), Float64(π))
-    ps = project(st, projector([-1, -1]); η = [0.9, 0.8])
+    ps = project(st, ClickProjector([-1, -1]); η = [0.9, 0.8])
 
     # Bra/ket mode count must match the number of traced-out modes
     @test_throws ArgumentError dot(clicks([1])', ps, clicks([1]); engine)
-    ps_partial = project(st, projector([1, -1]); η = [0.9, 0.8])
+    ps_partial = project(st, ClickProjector([1, -1]); η = [0.9, 0.8])
     @test_throws ArgumentError dot(clicks([1, 0])', ps_partial, clicks([1, 0]); engine)
 
     # Diagonal elements are real populations; off-diagonal pairs are conjugate
@@ -106,7 +106,7 @@ end
     @test fidelity(ψ', ps) ≈ fidelity(ψ, ps)
 
     # Colon and -1 outcome forms give identical physics
-    ps_colon = project(st, projector([:, :]); η = [0.9, 0.8])
+    ps_colon = project(st, ClickProjector([:, :]); η = [0.9, 0.8])
     @test dot(ψ', ps_colon, ψ; engine) ≈ dot(ψ', ps, ψ; engine)
 end
 
@@ -116,7 +116,7 @@ end
 
     engine = HybridProjectionEngine(2)
     st = eprstate(QuadBlockBasis(2), asinh(√1e-1), Float64(π))
-    ps = project(st, projector([-1, -1]); η = [0.9, 0.8])
+    ps = project(st, ClickProjector([-1, -1]); η = [0.9, 0.8])
 
     # One memory formed from the two traced-out modes: 2x2 spin density matrix
     ρ = duankimble(ps, [1, 0]; engine)
@@ -132,11 +132,11 @@ end
     # Photon-number outcomes can't be negative
     @test_throws ArgumentError duankimble(ps, [-1, 0]; engine)
     # All loaded modes must be traced out in the projector
-    ps_clicked = project(st, projector([1, -1]))
+    ps_clicked = project(st, ClickProjector([1, -1]))
     @test_throws ArgumentError duankimble(ps_clicked, [1, 0], [(1, 2)]; engine)
     # An odd number of free modes cannot be paired into memories
     engine3 = HybridProjectionEngine(3)
-    ps3 = project(vacuumstate(QuadBlockBasis(3)), projector([-1, -1, -1]))
+    ps3 = project(vacuumstate(QuadBlockBasis(3)), ClickProjector([-1, -1, -1]))
     @test_throws ArgumentError duankimble(ps3, [1, 0]; engine)
 end
 
@@ -146,7 +146,7 @@ end
 
     engine = HybridProjectionEngine(2)
     st = eprstate(QuadBlockBasis(2), asinh(√1e-1), Float64(π))
-    ps = project(st, projector([-1, -1]); η = [0.9, 0.8])
+    ps = project(st, ClickProjector([-1, -1]); η = [0.9, 0.8])
 
     dm = to_fock(ps; engine, cutoff = 1)
     @test size(dm.data) == (4, 4)

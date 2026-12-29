@@ -17,7 +17,7 @@
         @test st.covar ≈ 2 .* cov rtol = 1e-12
 
         # Bell-state overlap of the raw (unheralded) source: all four modes kept.
-        ps = project(st, projector([-1, -1, -1, -1]); η = fill(ηᵗ * ηᵈ, 4))
+        ps = project(st, ClickProjector([-1, -1, -1, -1]); η = fill(ηᵗ * ηᵈ, 4))
         @test real(dot(ψ⁺', ps, ψ⁺; engine)) ≈ GT["spdc/fidelity"][i] rtol = 1e-9
     end
 end
@@ -35,7 +35,7 @@ end
 
         st = eprstate(QuadBlockBasis(4), asinh(√μ), Float64(π))
         apply!(st, [2, 4], modeswap(QuadBlockBasis(2)))
-        ps = project(st, projector([-1, -1, -1, -1]); η = fill(ηᵗ * ηᵈ, 4))
+        ps = project(st, ClickProjector([-1, -1, -1, -1]); η = fill(ηᵗ * ηᵈ, 4))
 
         # Duan-Kimble loading of the raw source into two memories, pairing modes
         # (1,2) and (3,4), reproduces the legacy spin-spin density matrix

@@ -12,7 +12,7 @@ function spdc1(μ::Float64, ηR::Float64)
     apply!(st, [2,4], modeswap(QuadBlockBasis(2)))
 
     η = [ηR,ηR,ηR,ηR]
-    Π = projector([:,:,:,:])
+    Π = ClickProjector([:,:,:,:])
     project(st, Π; η=η)
 end
 

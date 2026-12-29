@@ -5,7 +5,7 @@ using LinearAlgebra: tr
 using Gabs: QuadBlockBasis, eprstate, vacuumstate, apply!, beamsplitter, ⊗
 
 import ..Genqo
-using ..Genqo: modeswap, project, projector, clicks
+using ..Genqo: modeswap, project, ClickProjector, clicks
 
 
 """
@@ -47,7 +47,7 @@ end
 # Heralding clicks land on modes 1 and 2 with the signal detector efficiency; the photon-photon
 # state lives in the traced-out measured modes 3-6, which see the outcoupling efficiency.
 _projected_state(μ::Real, ηᵗ::Real, ηᵈ::Real) =
-    project(_state(μ), projector([1, 1, :, :, :, :]); η = Float64[ηᵈ, ηᵈ, ηᵗ, ηᵗ, ηᵗ, ηᵗ])
+    project(_state(μ), ClickProjector([1, 1, :, :, :, :]); η = Float64[ηᵈ, ηᵈ, ηᵗ, ηᵗ, ηᵗ, ηᵗ])
 
 # The dual-rail Bell state (|1001⟩ + |0110⟩)/√2 heralded across the measured modes 3-6.
 const ψ⁺ = (clicks([1, 0, 0, 1]) + clicks([0, 1, 1, 0])) / √2

@@ -16,7 +16,7 @@ Genqo builds on [Gabs.jl](https://github.com/apkille/Gabs.jl) for Gaussian state
 An entanglement source in Genqo is a **pure Gaussian circuit followed by photon-number-resolved detection**. Building one follows four general steps:
 
 1. Build a pure Gaussian state with Gabs.
-2. Specify a detection outcome with a [`projector`](@ref).
+2. Specify a detection outcome with a [`ClickProjector`](@ref).
 3. Combine the two with [`project`](@ref).
 4. Ask for the quantity you want.
 
@@ -32,18 +32,18 @@ using Genqo, Gabs
 μ = 1e-2                                       # mean photon number per mode
 st = eprstate(QuadBlockBasis(2), asinh(√μ), 0.)
 
-ρ = project(st, projector([1, 1]); η = [0.9, 0.8])
+ρ = project(st, ClickProjector([1, 1]); η = [0.9, 0.8])
 tr(ρ)
 ```
 
-`projector([1, 1])` is the outcome "one photon in each mode", `η` is the per-mode detector efficiency, and [`tr`](@ref) is the probability that the herald fires.
+`ClickProjector([1, 1])` is the outcome "one photon in each mode", `η` is the per-mode detector efficiency, and [`tr`](@ref) is the probability that the herald fires.
 
 ### Leaving modes undetected
 
 A colon marks a mode that is not measured. Those modes survive the projection and carry the heralded state:
 
 ```@example quickstart
-ρ = project(st, projector([1, :]); η = [0.9, 1.0])
+ρ = project(st, ClickProjector([1, :]); η = [0.9, 1.0])
 freemodes(ρ)
 ```
 
@@ -64,7 +64,7 @@ function zalm2(μ, ηR, ηT)
     apply!(st, [3,5, 4,6], beamsplitter(QuadBlockBasis(4), 0.5))
 
     η = [ηR,ηR,ηT,ηT,ηT,ηT,ηR,ηR]
-    project(st, projector([:,:,1,1,0,0,:,:]); η = η)
+    project(st, ClickProjector([:,:,1,1,0,0,:,:]); η = η)
 end
 ```
 
@@ -89,7 +89,7 @@ state_heralded = zalm2(1e-2, 1.0, 0.9)
 fidelity(ψ⁺, state_heralded) |> real
 ```
 
-Note the distinction: [`projector`](@ref) describes a *measurement outcome* and can contain `:`, while [`clicks`](@ref) describes a *target state* and cannot. See [Click States and Projectors](@ref api_clicks).
+Note the distinction: [`ClickProjector`](@ref) describes a *measurement outcome* and can contain `:`, while [`clicks`](@ref) describes a *target state* and cannot. See [Click States and Projectors](@ref api_clicks).
 
 ### Sweeping parameters
 
