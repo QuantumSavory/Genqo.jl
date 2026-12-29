@@ -433,7 +433,8 @@ function to_fock(projected_state::ProjectedPureGaussianState; engine::HybridProj
     sz = length(basis)
     dm = Operator(basis, Matrix{ComplexF64}(undef, sz, sz))
 
-    # TODO: check that the ordering given by the iterator matches QuantumOpticsBase's ordering in the density matrix
+    # Iterators.product varies its first index fastest, matching QuantumOpticsBase's tensor product
+    # ordering, in which the first factor (mode) varies fastest
     inds = Iterators.product(repeat([0:cutoff], m)...)
     for (i, bcl) in enumerate(inds), (j, kcl) in enumerate(inds)
         bra = clicks(collect(bcl))'; ket = clicks(collect(kcl))

@@ -22,6 +22,10 @@
     @test swapped.covar[2, 2] ≈ st.covar[1, 1]
     @test swapped.covar[3, 3] ≈ st.covar[4, 4]
     @test swapped.covar[4, 4] ≈ st.covar[3, 3]
+
+    # Modes are swapped in pairs, so their number must be even
+    @test_throws "even number of modes" modeswap(QuadBlockBasis(3))
+    @test_throws "even number of modes" modeswap(QuadPairBasis(3))
 end
 
 @testitem "greenmachine" begin

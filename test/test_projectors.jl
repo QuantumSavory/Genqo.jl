@@ -148,12 +148,15 @@ end
     # An odd number of free modes cannot be paired into memories
     engine3 = HybridProjectionEngine(3)
     ps3 = project(vacuumstate(QuadBlockBasis(3)), ClickProjector([-1, -1, -1]))
-    @test_throws ArgumentError duankimble(ps3, [1, 0]; engine)
+    @test_throws "even number of modes" duankimble(ps3, [1, 0]; engine = engine3)
+    # The engine must match the projected state's number of modes
+    @test_throws "same number of modes" duankimble(ps, [1, 0]; engine = engine3)
 end
 
 @testitem "to_fock" begin
     using Gabs
     using LinearAlgebra: diag
+    using QuantumOpticsBase: FockBasis, fockstate, dagger
 
     engine = HybridProjectionEngine(2)
     st = eprstate(QuadBlockBasis(2), asinh(√1e-1), Float64(π))
@@ -167,6 +170,19 @@ end
     # Basis ordering: index of pattern (n₁, n₂) with cutoff 1 is 1 + n₁ + 2n₂
     for (i, pat) in enumerate([[0, 0], [1, 0], [0, 1], [1, 1]])
         @test dm.data[i, i] ≈ dot(clicks(pat)', ps, clicks(pat); engine)
+    end
+
+    # The basis is QuantumOpticsBase's: mode 1 is the first tensor factor. A heralded photon split
+    # unevenly over modes 2 and 3 tells the two orderings apart.
+    st3 = eprstate(QuadBlockBasis(2), asinh(√0.2), 0.0) ⊗ vacuumstate(QuadBlockBasis(1))
+    apply!(st3, [2, 3], beamsplitter(QuadBlockBasis(2), 0.3))
+    ps3 = project(st3, ClickProjector([1, :, :]); η = [0.9, 0.8, 0.7])
+    ρ3 = to_fock(ps3; cutoff = 1)
+    b = FockBasis(1)
+    k(n₂, n₃) = fockstate(b, n₂) ⊗ fockstate(b, n₃)
+    @test !(dot(clicks([1, 0])', ps3, clicks([1, 0])) ≈ dot(clicks([0, 1])', ps3, clicks([0, 1])))
+    for u in ([1, 0], [0, 1], [1, 1]), v in ([1, 0], [0, 1], [0, 0])
+        @test (dagger(k(u...)) * ρ3 * k(v...)) ≈ dot(clicks(u)', ps3, clicks(v))
     end
 
     # Truncated trace is bounded by (and for small μ close to) the full trace

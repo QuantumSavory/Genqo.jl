@@ -92,6 +92,10 @@ end
     @test (Pa + Pb).clicks == [-1 1 0; -1 0 1]
     @test Pa + Pb == Pa + Pb
     @test Pa != Pb
+    # ...but a pattern can't appear twice, which would make the sum 2P rather than a projector
+    @test_throws "must be distinct" Pa + Pa
+    @test_throws "must be distinct" (Pa + Pb) + Pa
+    @test_throws "must be distinct" ClickProjector([1 0; 1 0])
 
     # Linear combinations other than sums are not part of the projector algebra
     @test_throws MethodError 2 * Pa
