@@ -10,8 +10,8 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}
 authors = [
-    {name = "Gabe Richardson", email = "rgb@umd.edu"},
-    {name = "Jacob Gunnell", email = "jacob.r.gunnell@gmail.com"},
+    {name = "J. Gabriel Richardson"},
+    {name = "Jacob Gunnell", email = "jgunnell@umd.edu"},
 ]
 keywords = ["quantum", "optics", "gaussian", "quantum-information"]
 classifiers = [

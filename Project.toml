@@ -1,7 +1,7 @@
 name = "Genqo"
 uuid = "75f83073-4d85-4669-9473-9dff7d7e5b78"
 version = "2.0.0"
-authors = ["Jacob Gunnell <jacob.r.gunnell@gmail.com>"]
+authors = ["J. Gabriel Richardson", "Jacob Gunnell <jgunnell@umd.edu>"]
 
 [workspace]
 projects = ["test", "docs", "benchmark"]
