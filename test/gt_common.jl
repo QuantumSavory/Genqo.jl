@@ -15,7 +15,8 @@ const GT_SOURCES = ("tmsv", "spdc", "zalm", "sigsag")
 const GT_NCASES = 5 # one lossless set + 4 random sets per source
 
 # Photon-number outcomes for the spin-density-matrix / Duan-Kimble comparisons.
-# Entries stay in {0, 1}: extract_W_terms is multilinear-only.
+# Entries stay in {0, 1}: v1 omits the 1/n! that v2's Duan-Kimble normalization includes for a
+# loaded mode with n ≥ 2 photons (see CHANGELOG), so the two would disagree there.
 const GT_NVEC_SPDC = [1, 0, 1, 0]
 const GT_NVEC_ZALM = [1, 0, 1, 1, 0, 0, 1, 0] # modes 3-6 are the BSM pattern; 1, 2, 7, 8 are the loaded modes
 

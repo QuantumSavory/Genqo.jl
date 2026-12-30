@@ -67,25 +67,26 @@ abstract type WBucket end
 """
 $(TYPEDEF)
 
-A homogeneous group of monomials that all have the same degree `N`. Stored as struct-of-arrays for
-cache locality, with indices as `NTuple{N,Int}` so the inner Wick loop reads them from registers.
-All monomials must be multilinear in x⃗ (all factors of degree ≤ 1) for the SM type.
+A group of multilinear monomials (every variable to power 1), each in `N` distinct variables, stored
+as struct-of-arrays: `coeffs[k]` multiplies the monomial whose variable indices are row `k` of
+`indices`. Each monomial contracts to the `hafnian` of the matching submatrix of `invA`.
 """
 struct WBucketSM{N} <: WBucket
     coeffs::Vector{ComplexF64}
     indices::Array{Int,2} # TODO: could SArray be faster / more memory efficient?
 end
 WBucketSM{N}(coeffs::Vector{ComplexF64}, indices::Vector{Vector{Int}}) where {N} = WBucketSM{N}(coeffs, reduce(vcat, transpose.(indices)))
-Base.show(io::IO, b::WBucketSM{N}) where {N} = print(io, "$N-factor single-moment Wick bucket with $(length(b.indices)) index sets")
+Base.show(io::IO, b::WBucketSM{N}) where {N} = print(io, "$N-variable single-moment Wick bucket with $(size(b.indices, 1)) monomials")
 Base.:*(a::C, b::WBucketSM{N}) where {C<:Number,N} = WBucketSM{N}(a * b.coeffs, b.indices)
 Base.:*(a::WBucketSM{N}, b::C) where {C<:Number,N} = WBucketSM{N}(b * a.coeffs, a.indices)
 
 """
 $(TYPEDEF)
 
-A homogeneous group of monomials that all have the same degree `N`. Stored as struct-of-arrays for
-cache locality, with indices as `NTuple{N,Int}` so the inner Wick loop reads them from registers.
-Moments can be repeated for the RM type.
+A group of monomials, each in `N` distinct variables with at least one raised to a power above 1,
+stored as struct-of-arrays: `coeffs[k]` multiplies the monomial whose variable indices are row `k`
+of `indices` and whose powers are row `k` of `rpt`. Each monomial contracts to the
+`hafnian_repeated` of the matching submatrix of `invA`.
 """
 struct WBucketRM{N} <: WBucket
     coeffs::Vector{ComplexF64}
@@ -93,16 +94,16 @@ struct WBucketRM{N} <: WBucket
     rpt::Array{Int,2}
 end
 WBucketRM{N}(coeffs::Vector{ComplexF64}, indices::Vector{Vector{Int}}, rpt::Vector{Vector{Int}}) where {N} = WBucketRM{N}(coeffs, reduce(vcat, transpose.(indices)), reduce(vcat, transpose.(rpt)))
-Base.show(io::IO, b::WBucketRM{N}) where {N} = print(io, "$N-factor repeated-moment Wick bucket with $(length(b.indices)) index sets")
+Base.show(io::IO, b::WBucketRM{N}) where {N} = print(io, "$N-variable repeated-moment Wick bucket with $(size(b.indices, 1)) monomials")
 Base.:*(a::C, b::WBucketRM{N}) where {C<:Number,N} = WBucketRM{N}(a * b.coeffs, b.indices, b.rpt)
 Base.:*(a::WBucketRM{N}, b::C) where {C<:Number,N} = WBucketRM{N}(b * a.coeffs, a.indices, a.rpt)
 
 """
 $(TYPEDEF)
 
-A precompiled moment polynomial as a heterogeneous tuple of `WBucket`s, one per degree present in
-the polynomial. The tuple type carries each bucket's `N` at compile time so iteration unrolls and
-each `_W_bucket` call specializes on its bucket's degree.
+A precompiled moment polynomial as a heterogeneous tuple of `WBucket`s, which group its monomials
+by bucket type and number of distinct variables. The tuple type carries each bucket's type and `N`
+at compile time, so iteration unrolls and each `_W_bucket` call specializes on its bucket.
 """
 struct WTerms{B<:Tuple}
     buckets::B
